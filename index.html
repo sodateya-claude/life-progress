@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>人生進捗バー</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: white;
+      color: #111;
+      font-family: Georgia, serif;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 3rem 2rem;
+    }
+    .screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 1.8rem;
+      width: 100%;
+      max-width: 400px;
+    }
+    .screen.active { display: flex; }
+    .big { font-size: 24px; line-height: 1.7; }
+    .small { font-size: 13px; color: #888; letter-spacing: 0.04em; }
+    .sep { width: 36px; height: 1px; background: #ccc; }
+    input[type=date] {
+      border: none;
+      border-bottom: 1px solid #bbb;
+      background: transparent;
+      font-size: 16px;
+      font-family: Georgia, serif;
+      color: #111;
+      text-align: center;
+      padding: 6px 0;
+      width: 200px;
+      outline: none;
+    }
+    input[type=date]:focus { border-bottom-color: #111; }
+    .btn {
+      border: 1.5px solid #111;
+      background: white;
+      color: #111;
+      font-family: Georgia, serif;
+      font-size: 15px;
+      padding: 13px 52px;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+    }
+    .btn-x {
+      border: 1.5px solid #111;
+      background: #111;
+      color: white;
+      font-family: Georgia, serif;
+      font-size: 15px;
+      padding: 13px 52px;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .pct-huge { font-size: 64px; letter-spacing: -0.02em; line-height: 1; margin-bottom: 4px; }
+    .pct-label { font-size: 13px; color: #888; margin-bottom: 1.6rem; }
+    .bar-outer { width: 100%; height: 1px; background: #ddd; margin-bottom: 2rem; }
+    .bar-inner { height: 100%; background: #111; transition: width 1s ease; }
+    .stats { width: 100%; border-top: 1px solid #eee; }
+    .stat-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; font-size: 14px; }
+    .stat-row .lbl { color: #888; }
+    .stat-row .val { color: #111; }
+    .msg { font-size: 15px; line-height: 2; color: #111; padding-top: 0.5rem; }
+    .btn-row { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+  </style>
+</head>
+<body>
+
+  <div class="screen active" id="s0">
+    <div class="big">あなたの人生の<br>進捗を確認します。</div>
+    <div class="sep"></div>
+    <div class="small">生年月日を入力してください</div>
+    <input type="date" id="bday">
+    <button class="btn" onclick="goResult()">続ける</button>
+  </div>
+
+  <div class="screen" id="s1">
+    <div style="width:100%;text-align:center;">
+      <div class="pct-huge" id="pct-num"></div>
+      <div class="pct-label">完了</div>
+      <div class="bar-outer"><div class="bar-inner" id="bar"></div></div>
+      <div class="stats" id="stats"></div>
+      <div class="msg" id="msg" style="margin-top:1.8rem;"></div>
+    </div>
+    <div class="sep" style="margin-top:0.5rem;"></div>
+    <div class="btn-row">
+      <a id="share-btn" class="btn-x" href="#" target="_blank" rel="noopener">X でシェア</a>
+      <button class="btn" onclick="restart()">最初からやり直す</button>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('bday').max = new Date().toISOString().split('T')[0];
+    function fmt(n){ return Math.round(n).toLocaleString('ja-JP'); }
+    function show(id){
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function goResult(){
+      const val = document.getElementById('bday').value;
+      if(!val) return;
+      const birth = new Date(val), now = new Date();
+      const death = new Date(birth); death.setFullYear(birth.getFullYear() + 85);
+      const pct = (now - birth) / (death - birth) * 100;
+      const dL = Math.floor((now - birth) / 86400000);
+      const dR = Math.floor((death - now) / 86400000);
+      const beats = dL * 24 * 60 * 70;
+      const breaths = dL * 24 * 60 * 15;
+      const sleepY = (dL * 8 / 24 / 365).toFixed(1);
+      const wkends = Math.floor(dR / 7) * 2;
+
+      document.getElementById('pct-num').textContent = pct.toFixed(2) + '%';
+      setTimeout(() => { document.getElementById('bar').style.width = Math.min(pct, 100) + '%'; }, 80);
+
+      document.getElementById('stats').innerHTML = [
+        ['生きてきた日数', fmt(dL) + ' 日'],
+        ['残りの日数',     fmt(dR) + ' 日'],
+        ['心臓が動いた回数', (beats / 1e8).toFixed(1) + ' 億回'],
+        ['呼吸した回数',   (breaths / 1e8).toFixed(1) + ' 億回'],
+        ['眠った時間',     sleepY + ' 年分'],
+        ['残りの週末',     fmt(wkends) + ' 回'],
+      ].map(([l, v]) => `<div class="stat-row"><span class="lbl">${l}</span><span class="val">${v}</span></div>`).join('');
+
+      const msgs = [
+        `残り ${fmt(dR)} 日。\n今日という日は、残りの人生の最初の 1 日です。`,
+        `心臓はここまでに ${(beats / 1e8).toFixed(1)} 億回、動き続けました。一度も休まずに。`,
+        `残りの週末は ${fmt(wkends)} 回。すべてが、使い方を待っています。`,
+        `眠っている間に ${sleepY} 年が過ぎました。起きている時間は、もっと少ない。`
+      ];
+      const msgText = msgs[Math.floor(dL % msgs.length)];
+      document.getElementById('msg').innerHTML = msgText.replace(/\n/g, '<br>');
+
+      const shareText = `僕の人生進捗（@claude_sodateya）\n\n${pct.toFixed(2)}% 完了\n残り ${fmt(dR)} 日\n\n${msgText}`;
+      document.getElementById('share-btn').href =
+        'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText);
+
+      show('s1');
+    }
+
+    function restart(){ show('s0'); }
+  </script>
+
+</body>
+</html>
